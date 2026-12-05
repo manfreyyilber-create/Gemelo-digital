@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gemelo Digital Industrial — Planta de Silos y Prensas</title>
+
+<style>
+
+/* ============================================================
+   🎨 VARIABLES DE COLOR Y TEMA INDUSTRIAL
+   ============================================================ */
+:root {
+    --bg-dark: #0d0f12;
+    --bg-panel: #16191f;
+    --bg-card: #1e2229;
+    --accent: #00e0ff;
+    --accent-soft: #00bcd4;
+    --accent-danger: #ff3b3b;
+    --accent-warning: #ffcc00;
+    --accent-success: #00ff88;
+    --text-main: #e6e6e6;
+    --text-soft: #b8b8b8;
+    --border-soft: #2a2f38;
+    --shadow: rgba(0,0,0,0.45);
+}
+
+/* ============================================================
+   🧱 ESTILO BASE DEL DOCUMENTO
+   ============================================================ */
+body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-dark);
+    color: var(--text-main);
+    font-family: "Segoe UI", Roboto, sans-serif;
+    overflow-x: hidden;
+}
+
+h1, h2, h3 {
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+/* ============================================================
+   🏭 LAYOUT GENERAL DEL GEMELO DIGITAL
+   ============================================================ */
+#app {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    height: 100vh;
+}
+
+/* ============================================================
+   📋 PANEL LATERAL (Sidebar)
+   ============================================================ */
+.sidebar {
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border-soft);
+    padding: 20px;
+    box-shadow: 4px 0 12px var(--shadow);
+    overflow-y: auto;
+}
+
+.sidebar h2 {
+    margin-top: 0;
+    color: var(--accent);
+}
+
+.sidebar .section {
+    margin-bottom: 25px;
+}
+
+.sidebar .section-title {
+    font-size: 14px;
+    color: var(--accent-soft);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* ============================================================
+   🏭 ÁREA PRINCIPAL (Mapa de Planta)
+   ============================================================ */
+.main {
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.plant-map {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+}
+
+/* ============================================================
+   🛢️ TARJETAS DE SILOS Y PRENSAS
+   ============================================================ */
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 15px;
+    box-shadow: 0 4px 12px var(--shadow);
+    transition: 0.25s ease;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+}
+
+/* ============================================================
+   📊 GAUGES SVG (Nivel de silo)
+   ============================================================ */
+.gauge {
+    width: 100%;
+    height: 140px;
+}
+
+.gauge text {
+    fill: var(--text-main);
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.gauge .bar-bg {
+    fill: #2a2f38;
+}
+
+.gauge .bar-fill {
+    fill: var(--accent);
+    transition: height 0.4s ease, y 0.4s ease;
+}
+
+/* ============================================================
+   ⚠️ INDICADORES DE FALLA
+   ============================================================ */
+.status-ok {
+    color: var(--accent-success);
+}
+
+.status-warning {
+    color: var(--accent-warning);
+}
+
+.status-danger {
+    color: var(--accent-danger);
+}
+
+/* ============================================================
+   🔔 NOTIFICACIONES
+   ============================================================ */
+.notification {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    background: var(--bg-card);
+    border-left: 4px solid var(--accent);
+    padding: 15px 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px var(--shadow);
+    opacity: 0;
+    transform: translateY(20px);
+    transition: 0.4s ease;
+}
+
+.notification.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ============================================================
+   🎛️ PANEL DE CONTROL
+   ============================================================ */
+.control-panel {
+    margin-top: 20px;
+    padding: 15px;
+    background: var(--bg-card);
+    border-radius: 10px;
+    border: 1px solid var(--border-soft);
+}
+
+.control-panel button {
+    background: var(--accent-soft);
+    border: none;
+    padding: 10px 15px;
+    border-radius: 6px;
+    color: #000;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.control-panel button:hover {
+    background: var(--accent);
+}
+
+/* ============================================================
+   🔊 AUDIO INDUSTRIAL
+   ============================================================ */
+audio {
+    display: none;
+}
+
+/* ============================================================
+   🔄 ANIMACIONES
+   ============================================================ */
+@keyframes blink-danger {
+    0% { color: var(--accent-danger); }
+    50% { color: #ff8080; }
+    100% { color: var(--accent-danger); }
+}
+
+.blink-danger {
+    animation: blink-danger 1s infinite;
+}
+
+</style>
+
+</head>
+<body>
+
+<div id="app">
+
+    <!-- ============================================================
+         📋 SIDEBAR — Panel lateral de navegación y estado general
+         ============================================================ -->
+    <div class="sidebar">
+
+        <h2>Panel de Control</h2>
+
+        <!-- Estado general de la planta -->
+        <div class="section">
+            <div class="section-title">Estado General</div>
+            <p id="plant-status" class="status-ok">Operación estable</p>
+        </div>
+
+        <!-- Controles principales -->
+        <div class="section">
+            <div class="section-title">Acciones</div>
+
+            <div class="control-panel">
+                <button onclick="toggleSimulation()">Iniciar / Detener Simulación</button>
+                <button onclick="resetAlarms()">Resetear Alarmas</button>
+                <button onclick="forceEvent()">Forzar Evento</button>
+            </div>
+        </div>
+
+        <!-- Información de producción -->
+        <div class="section">
+            <div class="section-title">Producción</div>
+            <p><strong>Turno:</strong> <span id="shift">A</span></p>
+            <p><strong>Operarios activos:</strong> <span id="operators">12</span></p>
+            <p><strong>Rendimiento:</strong> <span id="performance">98%</span></p>
+        </div>
+
+        <!-- Registro de eventos -->
+        <div class="section">
+            <div class="section-title">Eventos</div>
+            <div id="event-log" style="font-size: 13px; color: var(--text-soft); max-height: 200px; overflow-y: auto;">
+                <!-- Los eventos se insertarán aquí dinámicamente -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ============================================================
+         🏭 MAIN — Área principal donde se mostrará el mapa de planta
+         ============================================================ -->
+    <div class="main">
+
+        <h1>Gemelo Digital — Planta de Silos y Prensas</h1>
+
+        <p style="color: var(--text-soft); margin-bottom: 20px;">
+            Visualización en tiempo real del estado operativo de la planta.
+        </p>
+
+        <!-- Contenedor donde se insertarán los silos y prensas -->
+        <div class="plant-map" id="plant-map">
+            <!-- Aquí se agregarán dinámicamente las tarjetas de silos y prensas -->
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ============================================================
+     🔔 NOTIFICACIONES
+     ============================================================ -->
+<div id="notification" class="notification"></div>
+<script>
+
+/* ============================================================
+   🏭 DEFINICIÓN DE EQUIPOS DE LA PLANTA
+   ============================================================ */
+
+const silos = [
+    { id: 1, name: "Silo 1", level: 0 },
+    { id: 2, name: "Silo 2", level: 0 },
+    { id: 3, name: "Silo 3", level: 0 },
+    { id: 4, name: "Silo 4", level: 0 },
+    { id: 5, name: "Silo 5", level: 0 },
+    { id: 6, name: "Silo 6", level: 0 },
+    { id: 7, name: "Silo 7", level: 0 },
+    { id: 8, name: "Silo 8", level: 0 }
+];
+
+const prensas = [
+    { id: 1, name: "Prensa A", temp: 0, pressure: 0, status: "OK" },
+    { id: 2, name: "Prensa B", temp: 0, pressure: 0, status: "OK" },
+    { id: 3, name: "Prensa C", temp: 0, pressure: 0, status: "OK" },
+    { id: 4, name: "Prensa D", temp: 0, pressure: 0, status: "OK" }
+];
+
+/* ============================================================
+   🛢️ GENERACIÓN DE TARJETAS DE SILOS
+   ============================================================ */
+
+function createSiloCard(silo) {
+    return `
+        <div class="card" id="silo-${silo.id}">
+            <h3>${silo.name}</h3>
+
+            <svg class="gauge" viewBox="0 0 100 140">
+                <rect x="30" y="10" width="40" height="120" class="bar-bg" rx="6"></rect>
+                <rect id="silo-bar-${silo.id}" x="30" y="130" width="40" height="0" class="bar-fill" rx="6"></rect>
+
+                <text x="50" y="135" text-anchor="middle" id="silo-text-${silo.id}">
+                    0%
+                </text>
+            </svg>
+
+            <p><strong>Nivel:</strong> <span id="silo-level-${silo.id}">0%</span></p>
+        </div>
+    `;
+}
+
+/* ============================================================
+   🔧 GENERACIÓN DE TARJETAS DE PRENSAS
+   ============================================================ */
+
+function createPrensaCard(prensa) {
+    return `
+        <div class="card" id="prensa-${prensa.id}">
+            <h3>${prensa.name}</h3>
+
+            <p><strong>Temperatura:</strong> 
+                <span id="prensa-temp-${prensa.id}" class="status-ok">0°C</span>
+            </p>
+
+            <p><strong>Presión:</strong> 
+                <span id="prensa-pressure-${prensa.id}" class="status-ok">0 bar</span>
+            </p>
+
+            <p><strong>Estado:</strong> 
+                <span id="prensa-status-${prensa.id}" class="status-ok">OK</span>
+            </p>
+        </div>
+    `;
+}
+
+/* ============================================================
+   🏗️ INSERCIÓN DE EQUIPOS EN EL MAPA DE PLANTA
+   ============================================================ */
+
+function renderPlant() {
+    const container = document.getElementById("plant-map");
+    container.innerHTML = "";
+
+    silos.forEach(silo => {
+        container.innerHTML += createSiloCard(silo);
+    });
+
+    prensas.forEach(prensa => {
+        container.innerHTML += createPrensaCard(prensa);
+    });
+}
+
+renderPlant();
+
+</script>
+
+<script>
+
+/* ============================================================
+   🔄 CONTROL DE SIMULACIÓN
+   ============================================================ */
+
+let simulationRunning = true;
+
+function toggleSimulation() {
+    simulationRunning = !simulationRunning;
+    logEvent(simulationRunning ? "Simulación iniciada" : "Simulación detenida");
+}
+
+/* ============================================================
+   🛢️ ACTUALIZACIÓN DE SILOS
+   ============================================================ */
+
+function updateSilos() {
+    silos.forEach(silo => {
+        // Variación aleatoria del nivel
+        const change = Math.floor(Math.random() * 8) - 3;
+        silo.level = Math.min(100, Math.max(0, silo.level + change));
+
+        // Actualizar gauge SVG
+        const bar = document.getElementById(`silo-bar-${silo.id}`);
+        const text = document.getElementById(`silo-text-${silo.id}`);
+        const label = document.getElementById(`silo-level-${silo.id}`);
+
+        const height = (silo.level * 120) / 100;
+        const y = 130 - height;
+
+        bar.setAttribute("height", height);
+        bar.setAttribute("y", y);
+
+        text.textContent = `${silo.level}%`;
+        label.textContent = `${silo.level}%`;
+
+        // Cambios de color según nivel
+        if (silo.level < 20) {
+            bar.style.fill = "var(--accent-warning)";
+        } else if (silo.level > 90) {
+            bar.style.fill = "var(--accent-danger)";
+        } else {
+            bar.style.fill = "var(--accent)";
+        }
+    });
+}
+
+/* ============================================================
+   🔧 ACTUALIZACIÓN DE PRENSAS
+   ============================================================ */
+
+function updatePrensas() {
+    prensas.forEach(prensa => {
+        // Variación aleatoria
+        prensa.temp = Math.floor(Math.random() * 200);
+        prensa.pressure = Math.floor(Math.random() * 120);
+
+        const tempEl = document.getElementById(`prensa-temp-${prensa.id}`);
+        const pressureEl = document.getElementById(`prensa-pressure-${prensa.id}`);
+        const statusEl = document.getElementById(`prensa-status-${prensa.id}`);
+
+        tempEl.textContent = `${prensa.temp}°C`;
+        pressureEl.textContent = `${prensa.pressure} bar`;
+
+        // Estado según valores
+        if (prensa.temp > 160 || prensa.pressure > 100) {
+            prensa.status = "CRÍTICO";
+            statusEl.textContent = "CRÍTICO";
+            tempEl.className = "status-danger";
+            pressureEl.className = "status-danger";
+            statusEl.className = "status-danger blink-danger";
+        } else if (prensa.temp > 120 || prensa.pressure > 80) {
+            prensa.status = "ALTO";
+            statusEl.textContent = "ALTO";
+            tempEl.className = "status-warning";
+            pressureEl.className = "status-warning";
+            statusEl.className = "status-warning";
+        } else {
+            prensa.status = "OK";
+            statusEl.textContent = "OK";
+            tempEl.className = "status-ok";
+            pressureEl.className = "status-ok";
+            statusEl.className = "status-ok";
+        }
+    });
+}
+
+/* ============================================================
+   🕒 LOOP PRINCIPAL DE SIMULACIÓN
+   ============================================================ */
+
+setInterval(() => {
+    if (!simulationRunning) return;
+
+    updateSilos();
+    updatePrensas();
+}, 1000);
+
+</script>
+
+<script>
+
+/* ============================================================
+   📋 REGISTRO DE EVENTOS
+   ============================================================ */
+
+function logEvent(message) {
+    const log = document.getElementById("event-log");
+    const timestamp = new Date().toLocaleTimeString();
+
+    const entry = document.createElement("div");
+    entry.textContent = `[${timestamp}] ${message}`;
+    log.prepend(entry);
+
+    showNotification(message);
+}
+
+/* ============================================================
+   🔔 NOTIFICACIONES EMERGENTES
+   ============================================================ */
+
+function showNotification(message) {
+    const box = document.getElementById("notification");
+    box.textContent = message;
+
+    box.classList.add("show");
+
+    setTimeout(() => {
+        box.classList.remove("show");
+    }, 3000);
+}
+
+/* ============================================================
+   🚨 DETECCIÓN AUTOMÁTICA DE ALARMAS
+   ============================================================ */
+
+function checkAlarms() {
+
+    // Alarmas de silos
+    silos.forEach(silo => {
+        if (silo.level < 10) {
+            logEvent(`Nivel crítico en ${silo.name} (${silo.level}%)`);
+        }
+        if (silo.level > 95) {
+            logEvent(`Silo ${silo.name} está a punto de desbordarse (${silo.level}%)`);
+        }
+    });
+
+    // Alarmas de prensas
+    prensas.forEach(prensa => {
+        if (prensa.status === "CRÍTICO") {
+            logEvent(`⚠️ Falla crítica detectada en ${prensa.name}`);
+        }
+    });
+}
+
+/* ============================================================
+   🔄 LOOP DE ALARMAS
+   ============================================================ */
+
+setInterval(() => {
+    if (!simulationRunning) return;
+    checkAlarms();
+}, 1500);
+
+/* ============================================================
+   🛠️ RESET DE ALARMAS
+   ============================================================ */
+
+function resetAlarms() {
+    logEvent("Alarmas reseteadas por el operador");
+}
+
+/* ============================================================
+   🎛️ FORZAR EVENTO MANUAL
+   ============================================================ */
+
+function forceEvent() {
+    const events = [
+        "Falla en sensor de presión",
+        "Temperatura fuera de rango",
+        "Operario solicita inspección",
+        "Silo requiere limpieza",
+        "Prensa necesita lubricación",
+        "Alarma de vibración detectada"
+    ];
+
+    const randomEvent = events[Math.floor(Math.random() * events.length)];
+    logEvent(`Evento manual: ${randomEvent}`);
+}
+
+</script>
+
+<script>
+
+/* ============================================================
+   🤖 IA HEURÍSTICA — PREDICCIÓN DE FALLAS
+   ============================================================ */
+
+/*
+   Esta IA analiza tendencias recientes para anticipar fallas.
+   No usa ML real, sino reglas basadas en comportamiento típico.
+*/
+
+function predictSiloRisk(silo) {
+    // Riesgo por cambios bruscos
+    if (silo.level < 15) {
+        return `Riesgo: ${silo.name} podría vaciarse pronto`;
+    }
+    if (silo.level > 90) {
+        return `Riesgo: ${silo.name} podría saturarse`;
+    }
+    return null;
+}
+
+function predictPrensaRisk(prensa) {
+    // Riesgo por temperatura
+    if (prensa.temp > 150 && prensa.temp < 170) {
+        return `Riesgo: ${prensa.name} muestra tendencia a sobrecalentarse`;
+    }
+
+    // Riesgo por presión
+    if (prensa.pressure > 90 && prensa.pressure < 110) {
+        return `Riesgo: ${prensa.name} podría exceder presión segura`;
+    }
+
+    // Riesgo por combinación
+    if (prensa.temp > 130 && prensa.pressure > 85) {
+        return `Riesgo: ${prensa.name} presenta patrón de falla hidráulica`;
+    }
+
+    return null;
+}
+
+/* ============================================================
+   🔍 ANÁLISIS GLOBAL DE RIESGO
+   ============================================================ */
+
+function runPredictiveAI() {
+
+    // Silos
+    silos.forEach(silo => {
+        const risk = predictSiloRisk(silo);
+        if (risk) {
+            logEvent(`🔮 Predicción IA: ${risk}`);
+        }
+    });
+
+    // Prensas
+    prensas.forEach(prensa => {
+        const risk = predictPrensaRisk(prensa);
+        if (risk) {
+            logEvent(`🔮 Predicción IA: ${risk}`);
+        }
+    });
+}
+
+/* ============================================================
+   🔄 LOOP DE IA (cada 3 segundos)
+   ============================================================ */
+
+setInterval(() => {
+    if (!simulationRunning) return;
+    runPredictiveAI();
+}, 3000);
+
+</script>
+<!-- ============================================================
+     🔊 SONIDOS DEL SISTEMA
+     ============================================================ -->
+
+<audio id="sound-event" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+<audio id="sound-warning" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+<audio id="sound-critical" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+
+<script>
+
+/* ============================================================
+   🔊 REPRODUCTOR DE SONIDOS
+   ============================================================ */
+
+function playEventSound() {
+    const s = document.getElementById("sound-event");
+    s.volume = 0.4;
+    s.play();
+}
+
+function playWarningSound() {
+    const s = document.getElementById("sound-warning");
+    s.volume = 0.6;
+    s.play();
+}
+
+function playCriticalSound() {
+    const s = document.getElementById("sound-critical");
+    s.volume = 1.0;
+    s.play();
+}
+
+/* ============================================================
+   🔔 INTEGRACIÓN CON EVENTOS Y ALARMAS
+   ============================================================ */
+
+function logEventWithSound(message, level = "normal") {
+    logEvent(message);
+
+    if (level === "normal") playEventSound();
+    if (level === "warning") playWarningSound();
+    if (level === "critical") playCriticalSound();
+}
+
+/* ============================================================
+   🚨 EXTENSIÓN DE ALARMAS PARA SONIDOS
+   ============================================================ */
+
+function checkAlarmsWithSound() {
+
+    // Silos
+    silos.forEach(silo => {
+        if (silo.level < 10) {
+            logEventWithSound(`Nivel crítico en ${silo.name} (${silo.level}%)`, "critical");
+        }
+        if (silo.level > 95) {
+            logEventWithSound(`Silo ${silo.name} está a punto de desbordarse (${silo.level}%)`, "warning");
+        }
+    });
+
+    // Prensas
+    prensas.forEach(prensa => {
+        if (prensa.status === "CRÍTICO") {
+            logEventWithSound(`⚠️ Falla crítica detectada en ${prensa.name}`, "critical");
+        } else if (prensa.status === "ALTO") {
+            logEventWithSound(`Advertencia: ${prensa.name} fuera de parámetros`, "warning");
+        }
+    });
+}
+
+/* ============================================================
+   🔄 LOOP DE ALARMAS CON SONIDO
+   ============================================================ */
+
+setInterval(() => {
+    if (!simulationRunning) return;
+    checkAlarmsWithSound();
+}, 2000);
+
+</script>
+<style>
+/* ============================================================
+   📊 ESTILOS DEL PANEL DE GRÁFICAS
+   ============================================================ */
+
+#stats-panel {
+    margin-top: 20px;
+    padding: 20px;
+    background: var(--card-bg);
+    border-radius: 10px;
+}
+
+.chart-container {
+    margin-bottom: 25px;
+}
+
+.chart-title {
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+svg.chart {
+    width: 100%;
+    height: 120px;
+    background: #1a1a1a;
+    border-radius: 6px;
+}
+</style>
+
+<div id="stats-panel">
+    <h2>📈 Panel de Estadísticas</h2>
+
+    <div class="chart-container">
+        <div class="chart-title">Temperatura de Prensas (últimos 20 ciclos)</div>
+        <svg id="chart-temp" class="chart"></svg>
+    </div>
+
+    <div class="chart-container">
+        <div class="chart-title">Presión de Prensas (últimos 20 ciclos)</div>
+        <svg id="chart-pressure" class="chart"></svg>
+    </div>
+
+    <div class="chart-container">
+        <div class="chart-title">Nivel Promedio de Silos (últimos 20 ciclos)</div>
+        <svg id="chart-silos" class="chart"></svg>
+    </div>
+</div>
+
+<script>
+
+/* ============================================================
+   📊 HISTÓRICOS DE DATOS
+   ============================================================ */
+
+const historyTemp = [];
+const historyPressure = [];
+const historySilos = [];
+
+function addToHistory() {
+    // Promedio de prensas
+    const avgTemp = prensas.reduce((a, p) => a + p.temp, 0) / prensas.length;
+    const avgPressure = prensas.reduce((a, p) => a + p.pressure, 0) / prensas.length;
+
+    // Promedio de silos
+    const avgSilos = silos.reduce((a, s) => a + s.level, 0) / silos.length;
+
+    historyTemp.push(avgTemp);
+    historyPressure.push(avgPressure);
+    historySilos.push(avgSilos);
+
+    // Limitar a 20 puntos
+    if (historyTemp.length > 20) historyTemp.shift();
+    if (historyPressure.length > 20) historyPressure.shift();
+    if (historySilos.length > 20) historySilos.shift();
+}
+
+/* ============================================================
+   📈 GENERADOR DE GRÁFICAS SVG
+   ============================================================ */
+
+function drawChart(svgId, data, color) {
+    const svg = document.getElementById(svgId);
+    svg.innerHTML = "";
+
+    const max = Math.max(...data, 1);
+    const width = svg.clientWidth;
+    const height = svg.clientHeight;
+
+    const step = width / (data.length - 1);
+
+    let path = "";
+
+    data.forEach((value, i) => {
+        const x = i * step;
+        const y = height - (value / max) * height;
+        path += (i === 0 ? "M" : "L") + x + " " + y + " ";
+    });
+
+    const polyline = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    polyline.setAttribute("d", path);
+    polyline.setAttribute("stroke", color);
+    polyline.setAttribute("stroke-width", "2");
+    polyline.setAttribute("fill", "none");
+
+    svg.appendChild(polyline);
+}
+
+/* ============================================================
+   🔄 LOOP DE ACTUALIZACIÓN DE GRÁFICAS
+   ============================================================ */
+
+setInterval(() => {
+    if (!simulationRunning) return;
+
+    addToHistory();
+
+    drawChart("chart-temp", historyTemp, "#ff4444");
+    drawChart("chart-pressure", historyPressure, "#ffaa00");
+    drawChart("chart-silos", historySilos, "#00cc66");
+
+}, 1500);
+
+</script>
+
+<style>
+/* ============================================================
+   🎛️ ESTILOS DEL PANEL DE CONTROL
+   ============================================================ */
+
+#control-panel {
+    margin-top: 25px;
+    padding: 20px;
+    background: var(--card-bg);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.control-row {
+    display: flex;
+    gap: 15px;
+}
+
+.control-btn {
+    padding: 12px 18px;
+    background: var(--accent);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    color: white;
+    transition: 0.2s;
+}
+
+.control-btn:hover {
+    background: var(--accent-hover);
+}
+
+#status-indicator {
+    padding: 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.status-running {
+    background: #00aa55;
+    color: white;
+}
+
+.status-paused {
+    background: #aa0000;
+    color: white;
+}
+</style>
+
+<div id="control-panel">
+    <h2>🎛️ Panel de Control del Operador</h2>
+
+    <div id="status-indicator" class="status-running">
+        Simulación en ejecución
+    </div>
+
+    <div class="control-row">
+        <button class="control-btn" onclick="toggleSim()">Iniciar / Pausar</button>
+        <button class="control-btn" onclick="resetAlarms()">Reset Alarmas</button>
+        <button class="control-btn" onclick="forceEvent()">Forzar Evento</button>
+    </div>
+</div>
+
+<script>
+
+/* ============================================================
+   🎛️ CONTROL DE SIMULACIÓN (EXTENSIÓN)
+   ============================================================ */
+
+function toggleSim() {
+    simulationRunning = !simulationRunning;
+
+    const indicator = document.getElementById("status-indicator");
+
+    if (simulationRunning) {
+        indicator.textContent = "Simulación en ejecución";
+        indicator.className = "status-running";
+        logEventWithSound("Simulación reanudada por el operador");
+    } else {
+        indicator.textContent = "Simulación pausada";
+        indicator.className = "status-paused";
+        logEventWithSound("Simulación pausada por el operador", "warning");
+    }
+}
+
+</script>
+
+<style>
+/* ============================================================
+   🧩 ESTILOS FINALES Y OPTIMIZACIONES VISUALES
+   ============================================================ */
+
+#system-health {
+    margin-top: 25px;
+    padding: 18px;
+    background: var(--card-bg);
+    border-radius: 10px;
+    font-weight: bold;
+    text-align: center;
+}
+.health-ok {
+    background: #009944;
+    color: white;
+}
+.health-warning {
+    background: #cc8800;
+    color: white;
+}
+.health-critical {
+    background: #bb0000;
+    color: white;
+}
+</style>
+
+<div id="system-health" class="health-ok">
+    Salud del sistema: Óptima
+</div>
+
+<script>
+
+/* ============================================================
+   🧠 MONITOR GLOBAL DE SALUD DEL SISTEMA
+   ============================================================ */
+
+function evaluateSystemHealth() {
+    let score = 100;
+
+    // Silos
+    silos.forEach(s => {
+        if (s.level < 10 || s.level > 95) score -= 20;
+    });
+
+    // Prensas
+    prensas.forEach(p => {
+        if (p.status === "CRÍTICO") score -= 40;
+        if (p.temp > 160) score -= 20;
+        if (p.pressure > 110) score -= 20;
+    });
+
+    const healthBox = document.getElementById("system-health");
+
+    if (score >= 70) {
+        healthBox.textContent = "Salud del sistema: Óptima";
+        healthBox.className = "health-ok";
+    } else if (score >= 40) {
+        healthBox.textContent = "Salud del sistema: Advertencia";
+        healthBox.className = "health-warning";
+    } else {
+        healthBox.textContent = "Salud del sistema: CRÍTICA";
+        healthBox.className = "health-critical";
+    }
+}
+
+/* ============================================================
+   ⚡ OPTIMIZACIÓN DE LOOPS
+   ============================================================ */
+
+let cycleCounter = 0;
+
+setInterval(() => {
+    if (!simulationRunning) return;
+
+    cycleCounter++;
+
+    // Cada ciclo: IA + alarmas
+    checkAlarmsWithSound();
+    runPredictiveAI();
+
+    // Cada 2 ciclos: gráficas
+    if (cycleCounter % 2 === 0) {
+        addToHistory();
+        drawChart("chart-temp", historyTemp, "#ff4444");
+        drawChart("chart-pressure", historyPressure, "#ffaa00");
+        drawChart("chart-silos", historySilos, "#00cc66");
+    }
+
+    // Cada 3 ciclos: salud del sistema
+    if (cycleCounter % 3 === 0) {
+        evaluateSystemHealth();
+    }
+
+}, 1000);
+
+/* ============================================================
+   🚀 MODO RENDIMIENTO (opcional)
+   ============================================================ */
+
+let performanceMode = false;
+
+function togglePerformanceMode() {
+    performanceMode = !performanceMode;
+
+    if (performanceMode) {
+        logEventWithSound("Modo rendimiento activado: reducción de carga visual", "warning");
+        document.getElementById("stats-panel").style.display = "none";
+    } else {
+        logEventWithSound("Modo rendimiento desactivado: panel visual restaurado");
+        document.getElementById("stats-panel").style.display = "block";
+    }
+}
+
+/* ============================================================
+   🔘 BOTÓN OPCIONAL PARA MODO RENDIMIENTO
+   ============================================================ */
+
+const controlPanel = document.getElementById("control-panel");
+const perfBtn = document.createElement("button");
+perfBtn.className = "control-btn";
+perfBtn.textContent = "Modo Rendimiento";
+perfBtn.onclick = togglePerformanceMode;
+controlPanel.appendChild(perfBtn);
+
+</script>
